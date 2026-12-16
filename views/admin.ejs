@@ -1,0 +1,217 @@
+<%- include('partials/header') %>
+
+<% if (msg) { %>
+  <div class="alert alert-success"><%= msg %></div>
+<% } %>
+
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h2 style="font-size:20px; color:#fff;">LSPD Command & Admin Portal</h2>
+    <p style="font-size:13px; color:var(--muted);">Manage roster officers, ranks, duty status, warnings, recruitment, reports, and forums.</p>
+  </div>
+  <form action="/admin/applications/toggle" method="POST">
+    <button type="submit" class="btn <%= appsOpen ? 'btn-danger' : 'btn-success' %> btn-sm">
+      Recruitment: <%= appsOpen ? 'OPEN (Click to Close)' : 'CLOSED (Click to Open)' %>
+    </button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Add / Update Officer Rank</div>
+    </div>
+    <form action="/admin/officer/rank" method="POST">
+      <div class="form-group">
+        <label>Discord User ID</label>
+        <input type="text" name="user_id" class="form-control" placeholder="e.g. 1158522157182238730" required />
+      </div>
+      <div class="form-group">
+        <label>Officer Name</label>
+        <input type="text" name="username" class="form-control" placeholder="e.g. John Doe" required />
+      </div>
+      <div class="form-group">
+        <label>LSPD Rank</label>
+        <select name="rank_key" class="form-control" required>
+          <% config.ranks.forEach(r => { %>
+            <option value="<%= r.key %>"><%= r.name %> (<%= r.short %>)</option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Save Officer</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Create Forum Category</div>
+    </div>
+    <form action="/admin/forum/category" method="POST">
+      <div class="form-group">
+        <label>Category Name</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. Patrol Directives" required />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" name="description" class="form-control" placeholder="Short description..." required />
+      </div>
+      <div class="form-group">
+        <label>Icon (Emoji) & Access</label>
+        <div style="display:flex; gap:10px;">
+          <input type="text" name="icon" class="form-control" value="📌" style="max-width:80px;" />
+          <select name="staff_only" class="form-control">
+            <option value="0">All Users</option>
+            <option value="1">Command Staff Only</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Create Category</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Remove Officer by ID</div>
+    </div>
+    <form action="/admin/officer/remove" method="POST" onsubmit="return confirm('Remove this officer from the roster, duty, and radio?')">
+      <div class="form-group">
+        <label>Officer Discord User ID</label>
+        <input type="text" name="user_id" class="form-control" placeholder="e.g. 1158522157182238730" required />
+      </div>
+      <button type="submit" class="btn btn-danger btn-sm">Remove Officer</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Reset & Database Controls</div>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">
+      Clear or reset live sections in TiDB MySQL directly from here (no SQL needed).
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <form action="/admin/reset" method="POST" onsubmit="return confirm('Clear ALL currently on-duty officers?')">
+        <input type="hidden" name="target" value="duty" />
+        <button type="submit" class="btn btn-secondary btn-sm">Reset On-Duty</button>
+      </form>
+      <form action="/admin/reset" method="POST" onsubmit="return confirm('Delete ALL reports permanently?')">
+        <input type="hidden" name="target" value="reports" />
+        <button type="submit" class="btn btn-danger btn-sm">Reset Reports</button>
+      </form>
+      <form action="/admin/reset" method="POST" onsubmit="return confirm('Delete ALL warnings permanently?')">
+        <input type="hidden" name="target" value="warnings" />
+        <button type="submit" class="btn btn-danger btn-sm">Reset Warnings</button>
+      </form>
+      <form action="/admin/reset" method="POST" onsubmit="return confirm('Delete ALL forum threads & posts?')">
+        <input type="hidden" name="target" value="forums" />
+        <button type="submit" class="btn btn-danger btn-sm">Reset Forums</button>
+      </form>
+      <form action="/admin/reset" method="POST" onsubmit="return confirm('RESET ENTIRE ROSTER? All officers will be removed!')">
+        <input type="hidden" name="target" value="roster" />
+        <button type="submit" class="btn btn-danger btn-sm">Reset Full Roster</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Manage Roster Officers (<%= officers.length %>)</div>
+  </div>
+  <% if (!officers.length) { %>
+    <p style="color: var(--muted);">No officers in roster.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Officer</th>
+            <th>Rank</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% officers.forEach(o => { %>
+            <tr>
+              <td>
+                <strong><%= o.username %></strong>
+                <div style="font-size:11px; color:var(--muted);">ID: <code><%= o.user_id %></code></div>
+              </td>
+              <td><%= o.rank ? o.rank.name : 'Unranked' %></td>
+              <td>
+                <% if (o.onDuty) { %><span class="badge badge-duty">ON DUTY</span><% } else { %><span class="badge badge-off">OFF DUTY</span><% } %>
+                <% if (o.onLoa) { %><span class="badge badge-loa">LOA</span><% } %>
+                <% if (o.warningsCount > 0) { %><span class="badge badge-warn">WARN x<%= o.warningsCount %></span><% } %>
+              </td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <% if (o.onDuty) { %>
+                    <form action="/admin/officer/offduty" method="POST">
+                      <input type="hidden" name="user_id" value="<%= o.user_id %>" />
+                      <button type="submit" class="btn btn-secondary btn-sm">Force Off-Duty</button>
+                    </form>
+                  <% } %>
+                  <form action="/admin/officer/remove" method="POST" onsubmit="return confirm('Remove <%= o.username %> from roster?')">
+                    <input type="hidden" name="user_id" value="<%= o.user_id %>" />
+                    <button type="submit" class="btn btn-danger btn-sm">Remove Officer</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Active Warnings (<%= warnings.length %>)</div>
+    </div>
+    <% if (!warnings.length) { %>
+      <p style="color: var(--muted);">No active warnings.</p>
+    <% } else { %>
+      <% warnings.forEach(w => { %>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong>#<%= w.id %> • <%= w.username %></strong>
+            <div style="font-size:12px; color:var(--muted);"><%= w.reason %> (by <%= w.by_name %>)</div>
+          </div>
+          <form action="/admin/warning/remove" method="POST">
+            <input type="hidden" name="id" value="<%= w.id %>" />
+            <button type="submit" class="btn btn-danger btn-sm">Clear</button>
+          </form>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Reports (<%= reports.length %>)</div>
+    </div>
+    <% if (!reports.length) { %>
+      <p style="color: var(--muted);">No reports submitted.</p>
+    <% } else { %>
+      <% reports.forEach(r => { const prefix = r.report_type === 'incident' ? 'INC' : 'DAY'; %>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong><%= prefix %>-<%= String(r.id).padStart(6, '0') %> • <%= r.officer_name %></strong>
+            <div style="font-size:12px; color:var(--muted);"><%= r.activity %> • <%= r.zone %></div>
+          </div>
+          <form action="/admin/report/delete" method="POST" onsubmit="return confirm('Delete this report?')">
+            <input type="hidden" name="id" value="<%= r.id %>" />
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+          </form>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

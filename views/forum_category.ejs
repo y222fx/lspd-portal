@@ -1,0 +1,84 @@
+<%- include('partials/header') %>
+
+<div style="margin-bottom: 14px; font-size: 13px; color: var(--muted);">
+  <a href="/forums">Forums</a> / <strong><%= category.name %></strong>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title"><%= category.icon %> <%= category.name %></div>
+      <div style="font-size:13px; color:var(--muted);"><%= category.description %></div>
+    </div>
+    <% if (user && (!category.staff_only || user.isSupervisor)) { %>
+      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('new-thread-box').style.display='block'">
+        + New Thread
+      </button>
+    <% } %>
+  </div>
+
+  <% if (user && (!category.staff_only || user.isSupervisor)) { %>
+    <div id="new-thread-box" style="display:none; padding:16px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:18px;">
+      <form action="/forums/c/<%= category.slug %>/new" method="POST">
+        <div class="form-group">
+          <label>Thread Title</label>
+          <input type="text" name="title" class="form-control" minlength="3" maxlength="200" placeholder="Enter thread title..." required />
+        </div>
+        <div class="form-group">
+          <label>Content</label>
+          <textarea name="content" class="form-control" minlength="5" placeholder="Write your post..." required></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button type="submit" class="btn btn-primary btn-sm">Post Thread</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('new-thread-box').style.display='none'">Cancel</button>
+        </div>
+      </form>
+    </div>
+  <% } else if (!user) { %>
+    <div class="alert alert-warning" style="margin-bottom:16px;">
+      <a href="/auth/discord">Sign in with Discord</a> to create threads or post replies.
+    </div>
+  <% } %>
+
+  <% if (!threads.length) { %>
+    <p style="color: var(--muted);">No threads in this category yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>Author</th>
+            <th>Replies</th>
+            <th>Views</th>
+            <th>Last Activity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% threads.forEach(t => { const b = badges[t.author_id]; %>
+            <tr>
+              <td>
+                <a href="/forums/t/<%= t.id %>" style="color:#fff; font-weight:600;">
+                  <% if (t.pinned) { %><span class="badge badge-pin">PIN</span> <% } %>
+                  <% if (t.locked) { %><span class="badge badge-warn">LOCKED</span> <% } %>
+                  <%= t.title %>
+                </a>
+              </td>
+              <td>
+                <div class="officer-cell">
+                  <span><%= t.author_name %></span>
+                  <%- include('partials/badges', { b }) %>
+                </div>
+              </td>
+              <td><%= Math.max(0, t.reply_count - 1) %></td>
+              <td><%= t.views %></td>
+              <td style="color: var(--muted);"><%= fmtDateTime(t.updated_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

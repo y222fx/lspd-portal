@@ -1,0 +1,188 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <img src="/assets/banner.jpg" alt="LSPD Banner" class="hero-bg" />
+  <div class="hero-content">
+    <div>
+      <h1>LOS SANTOS POLICE DEPARTMENT</h1>
+      <p>Citizen Portal — Department Information, Bureaus & Divisions, Officer Recruitment, and Community Forums.</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <% if (!user) { %>
+        <a href="/auth/discord" class="btn btn-discord">Login / Signup with Discord</a>
+      <% } %>
+      <% if (appsOpen) { %>
+        <a href="/apply" class="btn btn-primary">Apply to LSPD</a>
+      <% } %>
+      <a href="/forums" class="btn btn-secondary">Open Forums</a>
+    </div>
+  </div>
+</section>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">About the Los Santos Police Department</div>
+    <span class="badge badge-rank">CITIZEN PORTAL • LSPD</span>
+  </div>
+  <p style="color: #d1d5db; font-size: 14px; line-height: 1.7;">
+    The <strong>Los Santos Police Department (LSPD)</strong> is the primary municipal law enforcement agency serving the City of Los Santos.
+    Guided by integrity, professionalism, and community partnership, our sworn officers operate around the clock across patrol divisions,
+    traffic enforcement, recruitment, human resources, and internal affairs to maintain peace and public safety.
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">LSPD Bureaus & Divisions</div>
+      <div style="font-size:12px; color:var(--muted);">Core operational & administrative divisions of the department</div>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:16px;">
+    <% config.divisions.forEach(d => { %>
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center;">
+        <img src="<%= d.image %>" alt="<%= d.name %>" style="width: 78px; height: 78px; object-fit: contain; margin-bottom: 12px;" />
+        <div style="font-weight: 700; font-size: 14px; color: #fff; margin-bottom: 6px;"><%= d.name %></div>
+        <div style="font-size: 12px; color: var(--muted); line-height: 1.5;"><%= d.description %></div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Latest Forum Activity</div>
+    <a href="/forums" class="btn btn-secondary btn-sm">View All Forums</a>
+  </div>
+  <% if (!recentAnnouncements.length) { %>
+    <p style="color: var(--muted);">No forum threads posted yet. Start the first discussion in Forums!</p>
+  <% } else { %>
+    <% recentAnnouncements.forEach(t => { %>
+      <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <a href="/forums/t/<%= t.id %>" style="font-weight:600; color:#fff;">
+            <% if (t.pinned) { %><span class="badge badge-pin">PIN</span> <% } %>
+            <%= t.title %>
+          </a>
+          <span class="badge badge-off"><%= t.category_name %></span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+          By <%= t.author_name %> • <%= fmtDateTime(t.updated_at) %>
+        </div>
+      </div>
+    <% }) %>
+  <% } %>
+</div>
+
+<!-- ================================================================ OFFICER PORTAL (BOTTOM BODY) -->
+<section id="officer-portal" style="margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--border);">
+  <div class="card-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 16px;">
+    <div>
+      <h2 style="font-size: 20px; color: #fff;">LSPD Officer Portal</h2>
+      <div style="font-size: 13px; color: var(--muted);">Duty Management, Department Roster & Tactical Radio, and Patrol / Incident Reports</div>
+    </div>
+    <% if (user && user.isOfficer) { %>
+      <form action="/duty/toggle" method="POST">
+        <button type="submit" class="btn <%= user.onDuty ? 'btn-danger' : 'btn-success' %> btn-sm">
+          <%= user.onDuty ? 'Go Off Duty' : 'Go On Duty' %>
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <% if (user && user.isOfficer) { %>
+    <div class="grid-4">
+      <div class="stat-card">
+        <div class="stat-label">Officers On Duty</div>
+        <div class="stat-value" style="color: var(--success);"><%= stats.onDuty %></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Roster</div>
+        <div class="stat-value"><%= stats.officers %></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active LOAs</div>
+        <div class="stat-value" style="color: var(--warning);"><%= stats.onLoa %></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Submitted Reports</div>
+        <div class="stat-value"><%= stats.reports %></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Roster & Tactical Radio</div>
+          <a href="/roster" class="btn btn-primary btn-sm">Open Roster & Radio</a>
+        </div>
+        <% if (!onDuty.length) { %>
+          <p style="color: var(--muted);">No officers are currently on duty.</p>
+        <% } else { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Officer</th>
+                  <th>Unit</th>
+                  <th>Assignment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% onDuty.forEach(o => { const r = rankMap[o.rank_key]; %>
+                  <tr>
+                    <td>
+                      <strong><%= o.username %></strong>
+                      <% if (r) { %>
+                        <span class="badge badge-rank">
+                          <img class="rank-icon" src="https://cdn.discordapp.com/emojis/<%= r.emojiId %>.png?size=32" alt="" />
+                          <%= r.short %>
+                        </span>
+                      <% } %>
+                    </td>
+                    <td><code><%= o.unit_number || 'NO-UNIT' %></code></td>
+                    <td><%= o.assignment || 'Unassigned' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Reports & Command</div>
+        </div>
+        <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">
+          Submit Daily Patrol Reports or Incident Reports (auto-posted to Discord), or manage department operations.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="/reports?type=daily" class="btn btn-primary btn-sm">Daily Patrol Reports</a>
+          <a href="/reports?type=incident" class="btn btn-secondary btn-sm">Incident Reports</a>
+          <a href="/roster" class="btn btn-secondary btn-sm">Duty & Roster</a>
+          <% if (user.isSupervisor) { %>
+            <a href="/admin" class="btn btn-danger btn-sm">Admin Portal</a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="card" style="text-align: center; padding: 28px;">
+      <p style="color: var(--muted); font-size: 14px; margin-bottom: 14px;">
+        <% if (!user) { %>
+          Sign in with Discord to access the LSPD Officer Portal (Duty, Roster & Radio, Daily & Incident Reports).
+        <% } else { %>
+          This section is restricted to sworn LSPD Officers on the department roster.
+        <% } %>
+      </p>
+      <% if (!user) { %>
+        <a href="/auth/discord" class="btn btn-discord btn-sm">Login with Discord</a>
+      <% } else if (appsOpen) { %>
+        <a href="/apply" class="btn btn-primary btn-sm">Apply to Join LSPD</a>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,55 @@
+<%- include('partials/header') %>
+
+<div class="card" style="max-width: 720px; margin: 12px auto;">
+  <div class="card-header">
+    <div>
+      <div class="card-title">LSPD Officer Recruitment Application</div>
+      <div style="font-size:12px; color:var(--muted);">Submissions are sent directly to LSPD Command Staff in Discord</div>
+    </div>
+    <span class="badge <%= appsOpen ? 'badge-duty' : 'badge-warn' %>">
+      <%= appsOpen ? 'APPLICATIONS OPEN' : 'CLOSED' %>
+    </span>
+  </div>
+
+  <% if (submitted) { %>
+    <div class="alert alert-success">
+      Your LSPD application has been submitted! Watch Commander will forward it to Command Staff and notify you via Discord DM.
+    </div>
+  <% } %>
+
+  <% if (!user) { %>
+    <p style="color: var(--muted); margin-bottom: 16px;">Please sign in with Discord first to submit an LSPD application.</p>
+    <a href="/auth/discord" class="btn btn-discord">Login with Discord</a>
+  <% } else if (existing && existing.status === 'pending') { %>
+    <div class="alert alert-warning">
+      You already have a <strong>pending</strong> application (#<%= existing.id %>) submitted on <%= fmtDate(existing.created_at) %>. Please wait for Command Staff review.
+    </div>
+  <% } else if (!appsOpen) { %>
+    <div class="alert alert-danger">
+      LSPD recruitment is currently <strong>closed</strong>. Please check back later or watch Discord announcements.
+    </div>
+  <% } else { %>
+    <% if (existing) { %>
+      <div class="alert <%= existing.status === 'accepted' ? 'alert-success' : 'alert-warning' %>">
+        Last application (#<%= existing.id %>): <strong><%= existing.status.toUpperCase() %></strong>
+        <% if (existing.reason) { %> — <%= existing.reason %><% } %>
+      </div>
+    <% } %>
+
+    <form action="/apply" method="POST">
+      <% config.applicationQuestions.forEach(q => { %>
+        <div class="form-group">
+          <label><%= q.label %></label>
+          <% if (q.type === 'textarea') { %>
+            <textarea name="<%= q.id %>" class="form-control" placeholder="<%= q.placeholder %>" required></textarea>
+          <% } else { %>
+            <input type="text" name="<%= q.id %>" class="form-control" placeholder="<%= q.placeholder %>" required />
+          <% } %>
+        </div>
+      <% }) %>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Official Application</button>
+    </form>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

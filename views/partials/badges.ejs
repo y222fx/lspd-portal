@@ -1,0 +1,14 @@
+<% if (b && b.rank) { %>
+  <span class="badge badge-rank">
+    <img class="rank-icon" src="https://cdn.discordapp.com/emojis/<%= b.rank.emojiId %>.png?size=32" alt="" />
+    <%= b.rank.name %>
+  </span>
+<% } else { %>
+  <span class="badge badge-off">Citizen</span>
+<% } %>
+<% if (b && b.onLoa) { %>
+  <span class="badge badge-loa">ON LOA</span>
+<% } %>
+<% if (b && b.warnings > 0) { %>
+  <span class="badge badge-warn">WARN x<%= b.warnings %></span>
+<% } %>

@@ -1,0 +1,133 @@
+<%- include('partials/header') %>
+
+<% if (err === 'loa') { %>
+  <div class="alert alert-warning">You cannot go On Duty while you have an active approved LOA. End your LOA in Discord first using <code>/loa-end</code>.</div>
+<% } %>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">LSPD Tactical Radio — Live On Duty (<%= onDuty.length %>)</div>
+      <div style="font-size:12px; color:var(--muted);">Real-time sync with Watch Commander Discord bot</div>
+    </div>
+    <% if (user && user.isOfficer) { %>
+      <form action="/duty/toggle" method="POST">
+        <button type="submit" class="btn <%= user.onDuty ? 'btn-danger' : 'btn-success' %> btn-sm">
+          <%= user.onDuty ? 'Go Off Duty' : 'Go On Duty' %>
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <% if (!onDuty.length) { %>
+    <p style="color: var(--muted);">No officers are currently clocked in.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Officer & Badges</th>
+            <th>Unit</th>
+            <th>Callsign</th>
+            <th>Assignment</th>
+            <th>Clocked In</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% onDuty.forEach(o => { %>
+            <tr>
+              <td>
+                <div class="officer-cell">
+                  <img class="officer-avatar" src="<%= avatarUrl(o) %>" alt="" />
+                  <strong><%= o.username %></strong>
+                  <% if (o.rank) { %>
+                    <span class="badge badge-rank">
+                      <img class="rank-icon" src="https://cdn.discordapp.com/emojis/<%= o.rank.emojiId %>.png?size=32" alt="" />
+                      <%= o.rank.short %>
+                    </span>
+                  <% } %>
+                  <% if (o.warningsCount > 0) { %>
+                    <span class="badge badge-warn">WARN x<%= o.warningsCount %></span>
+                  <% } %>
+                </div>
+              </td>
+              <td><code><%= o.unit_number || 'NO-UNIT' %></code></td>
+              <td><%= o.callsign || '—' %></td>
+              <td><strong><%= o.assignment || 'Unassigned' %></strong></td>
+              <td style="color: var(--muted);"><%= fmtDateTime(o.duty_started_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Department Roster (<%= officers.length %> Officers)</div>
+      <div style="font-size:12px; color:var(--muted);">Displays Rank, Duty Status, Active LOA, and Warning badges</div>
+    </div>
+  </div>
+
+  <% if (!officers.length) { %>
+    <p style="color: var(--muted);">No officers registered in the roster yet. Use <code>/rank-set</code> or <code>/roster-sync</code> in Discord.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Officer & Badges</th>
+            <th>Rank</th>
+            <th>Status</th>
+            <th>Warnings</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% officers.forEach(o => { %>
+            <tr>
+              <td>
+                <div class="officer-cell">
+                  <img class="officer-avatar" src="<%= avatarUrl(o) %>" alt="" />
+                  <strong><%= o.username %></strong>
+                  <% if (o.onDuty) { %>
+                    <span class="badge badge-duty">ON DUTY</span>
+                  <% } else { %>
+                    <span class="badge badge-off">OFF DUTY</span>
+                  <% } %>
+                  <% if (o.onLoa) { %>
+                    <span class="badge badge-loa">LOA until <%= fmtDate(o.loa_end_at) %></span>
+                  <% } %>
+                  <% if (o.warningsCount > 0) { %>
+                    <span class="badge badge-warn">WARN x<%= o.warningsCount %></span>
+                  <% } %>
+                </div>
+              </td>
+              <td>
+                <% if (o.rank) { %>
+                  <span class="badge badge-rank">
+                    <img class="rank-icon" src="https://cdn.discordapp.com/emojis/<%= o.rank.emojiId %>.png?size=32" alt="" />
+                    <%= o.rank.name %>
+                  </span>
+                <% } else { %>
+                  <span style="color: var(--muted);">Unranked</span>
+                <% } %>
+              </td>
+              <td><%= o.onDuty ? 'Active Patrol' : (o.onLoa ? 'Leave of Absence' : 'Off Duty') %></td>
+              <td>
+                <% if (o.warningsCount > 0) { %>
+                  <span style="color: var(--danger); font-weight:700;"><%= o.warningsCount %> active</span>
+                <% } else { %>
+                  <span style="color: var(--muted);">Clean</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

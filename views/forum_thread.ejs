@@ -1,0 +1,74 @@
+<%- include('partials/header') %>
+
+<div style="margin-bottom: 14px; font-size: 13px; color: var(--muted);">
+  <a href="/forums">Forums</a> / <a href="/forums/c/<%= thread.category_slug %>"><%= thread.category_name %></a> / <strong><%= thread.title %></strong>
+</div>
+
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h2 style="font-size:20px; color:#fff;">
+      <% if (thread.pinned) { %><span class="badge badge-pin">PINNED</span> <% } %>
+      <% if (thread.locked) { %><span class="badge badge-warn">LOCKED</span> <% } %>
+      <%= thread.title %>
+    </h2>
+    <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+      Started by <strong><%= thread.author_name %></strong> • <%= fmtDateTime(thread.created_at) %> • <%= thread.views %> views
+    </div>
+  </div>
+
+  <% if (user && (user.isSupervisor || user.user_id === thread.author_id)) { %>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <% if (user.isSupervisor) { %>
+        <form action="/forums/t/<%= thread.id %>/pin" method="POST">
+          <button type="submit" class="btn btn-secondary btn-sm"><%= thread.pinned ? 'Unpin' : 'Pin' %></button>
+        </form>
+        <form action="/forums/t/<%= thread.id %>/lock" method="POST">
+          <button type="submit" class="btn btn-secondary btn-sm"><%= thread.locked ? 'Unlock' : 'Lock' %></button>
+        </form>
+      <% } %>
+      <form action="/forums/t/<%= thread.id %>/delete" method="POST" onsubmit="return confirm('Delete this thread?')">
+        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+
+<% posts.forEach((p, idx) => { const b = badges[p.author_id]; %>
+  <div class="post-card">
+    <div class="post-author">
+      <img src="<%= b ? b.avatar : '/assets/logo.jpg' %>" alt="" class="avatar-lg" />
+      <div style="font-weight:700; color:#fff;"><%= p.author_name %></div>
+      <div class="post-badges">
+        <%- include('partials/badges', { b }) %>
+      </div>
+    </div>
+    <div>
+      <div class="post-meta">
+        #<%= idx + 1 %> • Posted <%= fmtDateTime(p.created_at) %>
+      </div>
+      <div class="post-body"><%= p.content %></div>
+    </div>
+  </div>
+<% }) %>
+
+<% if (thread.locked && (!user || !user.isSupervisor)) { %>
+  <div class="alert alert-warning">This thread is locked. No new replies can be posted.</div>
+<% } else if (user) { %>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Post a Reply</div>
+    </div>
+    <form action="/forums/t/<%= thread.id %>/reply" method="POST">
+      <div class="form-group">
+        <textarea name="content" class="form-control" minlength="2" placeholder="Write your reply..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Post Reply</button>
+    </form>
+  </div>
+<% } else { %>
+  <div class="alert alert-warning">
+    <a href="/auth/discord">Login with Discord</a> to reply to this thread.
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

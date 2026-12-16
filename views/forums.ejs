@@ -1,0 +1,74 @@
+<%- include('partials/header') %>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">LSPD Official Forums</div>
+      <div style="font-size:12px; color:var(--muted);">Department bulletins, SOPs, division operations, and officer discussions</div>
+    </div>
+  </div>
+
+  <% categories.forEach(c => { %>
+    <div class="forum-cat">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="forum-cat-icon"><%= c.icon %></div>
+        <div>
+          <a href="/forums/c/<%= c.slug %>" style="font-size:16px; font-weight:700; color:#fff;"><%= c.name %></a>
+          <% if (c.staff_only) { %><span class="badge badge-pin" style="margin-left:6px;">COMMAND ONLY</span><% } %>
+          <div style="font-size:13px; color:var(--muted); margin-top:2px;"><%= c.description %></div>
+        </div>
+      </div>
+      <div style="text-align:right; min-width:110px; font-size:13px; color:var(--muted);">
+        <div><strong style="color:#fff;"><%= c.thread_count %></strong> Threads</div>
+        <div><strong style="color:#fff;"><%= c.post_count %></strong> Posts</div>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Recent Discussions</div>
+  </div>
+  <% if (!recentThreads.length) { %>
+    <p style="color: var(--muted);">No discussions yet. Pick a category above to start a thread!</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>Category</th>
+            <th>Author</th>
+            <th>Replies</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentThreads.forEach(t => { const b = badges[t.author_id]; %>
+            <tr>
+              <td>
+                <a href="/forums/t/<%= t.id %>" style="color:#fff; font-weight:600;">
+                  <% if (t.pinned) { %><span class="badge badge-pin">PIN</span> <% } %>
+                  <% if (t.locked) { %><span class="badge badge-warn">LOCKED</span> <% } %>
+                  <%= t.title %>
+                </a>
+              </td>
+              <td><a href="/forums/c/<%= t.category_slug %>" class="badge badge-off"><%= t.category_name %></a></td>
+              <td>
+                <div class="officer-cell">
+                  <span><%= t.author_name %></span>
+                  <%- include('partials/badges', { b }) %>
+                </div>
+              </td>
+              <td><%= Math.max(0, t.reply_count - 1) %></td>
+              <td style="color: var(--muted);"><%= fmtDateTime(t.updated_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,95 @@
+<%- include('partials/header') %>
+
+<% if (submitted) { %>
+  <div class="alert alert-success">
+    Report <strong><%= submitted %></strong> submitted! Watch Commander will automatically post it to the Discord <%= activeType === 'incident' ? '#incident-reports' : '#daily-reports' %> channel.
+  </div>
+<% } %>
+
+<div class="tabs">
+  <a href="/reports?type=daily" class="tab <%= activeType === 'daily' ? 'active' : '' %>">
+    Daily Patrol Reports (<%= dailyCount %>)
+  </a>
+  <a href="/reports?type=incident" class="tab <%= activeType === 'incident' ? 'active' : '' %>">
+    Incident Reports (<%= incidentCount %>)
+  </a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        Submit <%= activeType === 'incident' ? 'Incident Report' : 'Daily Patrol Report' %>
+      </div>
+    </div>
+    <form action="/reports" method="POST">
+      <input type="hidden" name="report_type" value="<%= activeType %>" />
+
+      <div class="form-group">
+        <label>Activity Type</label>
+        <select name="activity" class="form-control" required>
+          <% config.activities.forEach(a => { %>
+            <option value="<%= a %>"><%= a %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <select name="status" class="form-control" required>
+          <% config.statuses.forEach(s => { %>
+            <option value="<%= s %>"><%= s %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Callsign / Unit</label>
+        <input type="text" name="callsign" class="form-control" placeholder="e.g. 1-ADAM-12" />
+      </div>
+
+      <div class="form-group">
+        <label>Zone / Division</label>
+        <input type="text" name="zone" class="form-control" placeholder="e.g. Mission Row / Vinewood" required />
+      </div>
+
+      <div class="form-group">
+        <label>Date & Time</label>
+        <input type="text" name="incident_time" class="form-control" value="<%= new Date().toISOString().slice(0, 16).replace('T', ' ') %> UTC" required />
+      </div>
+
+      <div class="form-group">
+        <label>Detailed Description</label>
+        <textarea name="description" class="form-control" minlength="15" placeholder="Describe your shift or incident in detail..." required></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        Submit <%= activeType === 'incident' ? 'Incident Report' : 'Daily Report' %>
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent <%= activeType === 'incident' ? 'Incident Reports' : 'Daily Reports' %></div>
+    </div>
+    <% if (!reports.length) { %>
+      <p style="color: var(--muted);">No <%= activeType %> reports submitted yet.</p>
+    <% } else { %>
+      <% reports.forEach(r => { const prefix = r.report_type === 'incident' ? 'INC' : 'DAY'; %>
+        <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+            <strong><%= prefix %>-<%= String(r.id).padStart(6, '0') %> • <%= r.activity %></strong>
+            <span class="badge <%= r.report_type === 'incident' ? 'badge-warn' : 'badge-rank' %>"><%= r.status %></span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin:4px 0;">
+            <strong><%= r.officer_name %></strong> (<%= r.rank_name || 'Officer' %>) • Zone: <%= r.zone %> • <%= r.incident_time %>
+          </div>
+          <p style="font-size:13px; color:#d1d5db; white-space:pre-wrap;"><%= r.description %></p>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

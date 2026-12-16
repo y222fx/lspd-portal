@@ -1,0 +1,20 @@
+{
+  "name": "lspd-portal",
+  "version": "1.0.0",
+  "description": "Watch Commander — Los Santos Police Department Web Portal & Forums",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "cookie-session": "^2.1.1",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.5"
+  }
+}
